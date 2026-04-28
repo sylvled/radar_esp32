@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Système de Mesure de Vitesse</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            text-align: center;
+            font-size: 2rem;
+            font-weight: 300;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        .nav-tabs {
+            display: flex;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .nav-tab {
+            flex: 1;
+            padding: 1rem;
+            background: #f8f9fa;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+        }
+        
+        .nav-tab.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        .nav-tab:hover {
+            background: #5a6fd8;
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 8px;
+            padding: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .stat-card h3 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .stat-card p {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        
+        .data-table th,
+        .data-table td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .data-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+        }
+        
+        .data-table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+        
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5a6fd8;
+        }
+        
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #218838;
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        
+        .btn-warning {
+            background: #ffc107;
+            color: #212529;
+        }
+        
+        .btn-warning:hover {
+            background: #e0a800;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin: 2rem 0;
+        }
+        
+        .filter-bar {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .filter-bar input,
+        .filter-bar select {
+            padding: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+        }
+        
+        .status-online {
+            background: #28a745;
+        }
+        
+        .status-offline {
+            background: #dc3545;
+        }
+        
+        .status-calibrating {
+            background: #ffc107;
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+        
+        .log-container {
+            max-height: 400px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+        
+        .log-entry {
+            margin-bottom: 0.5rem;
+            padding: 0.25rem;
+            border-left: 3px solid #667eea;
+            padding-left: 0.75rem;
+        }
+        
+        .log-error {
+            border-left-color: #dc3545;
+            background: #f8d7da;
+        }
+        
+        .real-time-data {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .real-time-card {
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .real-time-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+        
+        .real-time-label {
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+        }
+        
+        .modal-content {
+            background: white;
+            margin: 15% auto;
+            padding: 2rem;
+            border-radius: 8px;
+            width: 80%;
+            max-width: 500px;
+        }
+        
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .close:hover {
+            color: black;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #f0f0f0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 1rem 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            .nav-tabs {
+                flex-direction: column;
+            }
+            
+            .filter-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🚗 Système de Mesure de Vitesse des Véhicules</h1>
+    </div>
+    
+    <div class="container">
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showTab('dashboard')">Tableau de Bord</button>
+            <button class="nav-tab" onclick="showTab('data')">Données</button>
+            <button class="nav-tab" onclick="showTab('stats')">Statistiques</button>
+            <button class="nav-tab" onclick="showTab('config')">Configuration</button>
+            <button class="nav-tab" onclick="showTab('debug')">Debug & Logs</button>
+        </div>
+        
+        <!-- Tableau de Bord -->
+        <div id="dashboard" class="tab-content active">
+            <h2>État du Système</h2>
+            <div class="real-time-data">
+                <div class="real-time-card">
+                    <div class="real-time-value" id="system-status">
+                        <span class="status-indicator status-online"></span>En ligne
+                    </div>
+                    <div class="real-time-label">Statut Système</div>
+                </div>
+                <div class="real-time-card">
+                    <div class="real-time-value" id="last-detection">--</div>
+                    <div class="real-time-label">Dernière Détection</div>
+                </div>
+                <div class="real-time-card">
+                    <div class="real-time-value" id="mic1-level">--</div>
+                    <div class="real-time-label">Niveau Micro 1</div>
+                </div>
+                <div class="real-time-card">
+                    <div class="real-time-value" id="mic2-level">--</div>
+                    <div class="real-time-label">Niveau Micro 2</div>
+                </div>
+            </div>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3 id="total-vehicles">0</h3>
+                    <p>Véhicules Détectés</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="avg-speed">0</h3>
+                    <p>Vitesse Moyenne (km/h)</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="max-speed">0</h3>
+                    <p>Vitesse Max (km/h)</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="uptime">0h</h3>
+                    <p>Temps de Fonctionnement</p>
+                </div>
+            </div>
+            
+            <div class="chart-container">
+                <canvas id="speedChart"></canvas>
+            </div>
+            
+            <div class="chart-container">
+                <canvas id="trafficChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- Données -->
+        <div id="data" class="tab-content">
+            <h2>Données des Véhicules</h2>
+            
+            <div class="filter-bar">
+                <label>Date début: <input type="datetime-local" id="start-date"></label>
+                <label>Date fin: <input type="datetime-local" id="end-date"></label>
+                <label>Type: 
+                    <select id="vehicle-type-filter">
+                        <option value="">Tous</option>
+                        <option value="Moto">Moto</option>
+                        <option value="Voiture">Voiture</option>
+                        <option value="Camionnette">Camionnette</option>
+                        <option value="Camion">Camion</option>
+                    </select>
+                </label>
+                <label>Direction: 
+                    <select id="direction-filter">
+                        <option value="">Toutes</option>
+                        <option value="A->B">A→B</option>
+                        <option value="B->A">B→A</option>
+                    </select>
+                </label>
+                <label>Vitesse min: <input type="number" id="speed-min" placeholder="km/h"></label>
+                <label>Vitesse max: <input type="number" id="speed-max" placeholder="km/h"></label>
+                <button class="btn btn-primary" onclick="filterData()">Filtrer</button>
+                <button class="btn btn-success" onclick="exportData()">Exporter CSV</button>
+            </div>
+            
+            <div style="overflow-x: auto;">
+                <table class="data-table" id="data-table">
+                    <thead>
+                        <tr>
+                            <th>Date & Heure</th>
+                            <th>Vitesse (km/h)</th>
+                            <th>Direction</th>
+                            <th>Type Véhicule</th>
+                            <th>Durée Signal (ms)</th>
+                            <th>Amplitude Max</th>
+                        </tr>
+                    </thead>
+                    <tbody id="data-tbody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Statistiques -->
+        <div id="stats" class="tab-content">
+            <h2>Statistiques Détaillées</h2>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3 id="stats-total">0</h3>
+                    <p>Total Détections</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="stats-valid">0</h3>
+                    <p>Détections Valides</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="stats-invalid">0</h3>
+                    <p>Détections Invalides</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="stats-accuracy">0%</h3>
+                    <p>Précision</p>
+                </div>
+            </div>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3 id="p85-speed">0</h3>
+                    <p>85e Percentile (km/h)</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="p95-speed">0</h3>
+                    <p>95e Percentile (km/h)</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="median-speed">0</h3>
+                    <p>Vitesse Médiane (km/h)</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="std-speed">0</h3>
+                    <p>Écart-type (km/h)</p>
+                </div>
+            </div>
+            
+            <div class="chart-container">
+                <canvas id="histogramChart"></canvas>
+            </div>
+            
+            <div class="chart-container">
+                <canvas id="typeChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- Configuration -->
+        <div id="config" class="tab-content">
+            <h2>Configuration du Système</h2>
+            
+            <div style="background: #fff3cd; padding: 1rem; border-radius: 4px; margin-bottom: 2rem; border-left: 4px solid #ffc107;">
+                <strong>⚠️ Attention:</strong> Les modifications nécessitent le mot de passe administrateur.
+            </div>
+            
+            <form id="config-form">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;">
+                    <div>
+                        <h3>Matériel</h3>
+                        <div class="form-group">
+                            <label>Pin Microphone 1:</label>
+                            <input type="number" id="mic1-pin" min="0" max="39">
+                        </div>
+                        <div class="form-group">
+                            <label>Pin Microphone 2:</label>
+                            <input type="number" id="mic2-pin" min="0" max="39">
+                        </div>
+                        <div class="form-group">
+                            <label>Distance entre micros (m):</label>
+                            <input type="number" id="distance-meters" step="0.1" min="1" max="100">
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h3>Détection</h3>
+                        <div class="form-group">
+                            <label>Seuil de bruit:</label>
+                            <input type="number" id="noise-threshold" step="1" min="10">
+                        </div>
+                        <div class="form-group">
+                            <label>Vitesse min (km/h):</label>
+                            <input type="number" id="min-speed" min="1" max="300">
+                        </div>
+                        <div class="form-group">
+                            <label>Vitesse max (km/h):</label>
+                            <input type="number" id="max-speed" min="1" max="300">
+                        </div>
+                        <div class="form-group">
+                            <label>Taux d'échantillonnage (ms):</label>
+                            <input type="number" id="sample-rate" min="1" max="100">
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h3>Système</h3>
+                        <div class="form-group">
+                            <label>Max enregistrements:</label>
+                            <input type="number" id="max-records" min="100" max="50000">
+                        </div>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="auto-calibration"> 
+                                Calibration automatique
+                            </label>
+                        </div>
+                        <div class="form-group">
+                            <label>Durée calibration (sec):</label>
+                            <input type="number" id="calibration-duration" min="10" max="300">
+                        </div>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="debug-mode"> 
+                                Mode debug
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h3>Sécurité</h3>
+                        <div class="form-group">
+                            <label>Mot de passe actuel:</label>
+                            <input type="password" id="current-password" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Nouveau mot de passe:</label>
+                            <input type="password" id="new-password">
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 2rem; text-align: center;">
+                    <button type="button" class="btn btn-primary" onclick="saveConfig()">Sauvegarder Configuration</button>
+                    <button type="button" class="btn btn-warning" onclick="startCalibration()">Lancer Calibration</button>
+                    <button type="button" class="btn btn-danger" onclick="resetSystem()">Réinitialiser Données</button>
+                </div>
+            </form>
+            
+            <div style="margin-top: 2rem; padding: 1rem; background: #f8f9fa; border-radius: 4px;">
+                <h4>État Actuel</h4>
+                <p><strong>Baseline Micro 1:</strong> <span id="baseline-1">--</span></p>
+                <p><strong>Baseline Micro 2:</strong> <span id="baseline-2">--</span></p>
+                <p><strong>Mémoire libre:</strong> <span id="free-memory">--</span> bytes</p>
+                <p><strong>Stockage utilisé:</strong> <span id="used-storage">--</span> / <span id="total-storage">--</span> bytes</p>
+            </div>
+        </div>
+        
+        <!-- Debug & Logs -->
+        <div id="debug" class="tab-content">
+            <h2>Debug & Maintenance</h2>
+            
+            <div class="real-time-data">
+                <div class="real-time-card">
+                    <div class="real-time-value" id="debug-mic1">--</div>
+                    <div class="real-time-label">Valeur Micro 1</div>
+                </div>
+                <div class="real-time-card">
+                    <div class="real-time-value" id="debug-mic2">--</div>
+                    <div class="real-time-label">Valeur Micro 2</div>
+                </div>
+                <div class="real-time-card">
+                    <div class="real-time-value" id="debug-triggered">--</div>
+                    <div class="real-time-label">Micros Déclenchés</div>
+                </div>
+                <div class="real-time-card">
+                    <div class="real-time-value" id="debug-memory">--</div>
+                    <div class="real-time-label">Mémoire Libre</div>
+                </div>
+            </div>
+            
+            <div style="margin-bottom: 2rem;">
+                <button class="btn btn-primary" onclick="clearLogs()">Effacer Logs</button>
+                <button class="btn btn-success" onclick="downloadLogs()">Télécharger Logs</button>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+                <div>
+                    <h3>Logs d'Erreur</h3>
+                    <div class="log-container" id="error-logs">
+                        <div class="log-entry log-error">Aucune erreur pour le moment</div>
+                    </div>
+                </div>
+                
+                <div>
+                    <h3>Logs de Debug</h3>
+                    <div class="log-container" id="debug-logs">
+                        <div class="log-entry">Aucun log de debug</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal de calibration -->
+    <div id="calibrationModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h3>Calibration en cours...</h3>
+            <p>Veuillez patienter pendant que le système calibre les microphones.</p>
+            <div class="progress-bar">
+                <div class="progress-fill" id="calibration-progress"></div>
+            </div>
+            <p id="calibration-status">Initialisation...</p>
+        </div>
+    </div>
+    
+    <script>
+        let speedChart, trafficChart, histogramChart, typeChart;
+        let updateInterval;
+        
+        // Initialisation
+        document.addEventListener('DOMContentLoaded', function() {
+            loadConfig();
+            loadData();
+            loadStats();
+            initCharts();
+            startRealTimeUpdates();
+            
+            // Fermeture modale
+            document.querySelector('.close').onclick = function() {
+                document.getElementById('calibrationModal').style.display = 'none';
+            }
+        });
+        
+        // Navigation entre onglets
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+            
+            if (tabName === 'stats') {
+                loadStats();
+            } else if (tabName === 'debug') {
+                loadDebugInfo();
+            }
+        }
+        
+        // Chargement de la configuration
+        function loadConfig() {
+            fetch('/api/config')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('mic1-pin').value = data.mic1_pin;
+                    document.getElementById('mic2-pin').value = data.mic2_pin;
+                    document.getElementById('distance-meters').value = data.distance_meters;
+                    document.getElementById('noise-threshold').value = data.noise_threshold;
+                    document.getElementById('min-speed').value = data.min_speed_kmh;
+                    document.getElementById('max-speed').value = data.max_speed_kmh;
+                    document.getElementById('sample-rate').value = data.sample_rate_ms;
+                    document.getElementById('max-records').value = data.max_records;
+                    document.getElementById('auto-calibration').checked = data.auto_calibration;
+                    document.getElementById('calibration-duration').value = data.calibration_duration_sec;
+                    document.getElementById('debug-mode').checked = data.debug_mode;
+                    document.getElementById('baseline-1').textContent = data.mic1_baseline || '--';
+                    document.getElementById('baseline-2').textContent = data.mic2_baseline || '--';
+                });
+        }
+        
+        // Sauvegarde de la configuration
+        function saveConfig() {
+            const password = document.getElementById('current-password').value;
+            const newPassword = document.getElementById('new-password').value;
+            
+            if (!password) {
+                alert('Mot de passe requis');
+                return;
+            }
+            
+            const config = {
+                mic1_pin: parseInt(document.getElementById('mic1-pin').value),
+                mic2_pin: parseInt(document.getElementById('mic2-pin').value),
+                distance_meters: parseFloat(document.getElementById('distance-meters').value),
+                noise_threshold: parseFloat(document.getElementById('noise-threshold').value),
+                min_speed_kmh: parseFloat(document.getElementById('min-speed').value),
+                max_speed_kmh: parseFloat(document.getElementById('max-speed').value),
+                sample_rate_ms: parseInt(document.getElementById('sample-rate').value),
+                max_records: parseInt(document.getElementById('max-records').value),
+                auto_calibration: document.getElementById('auto-calibration').checked,
+                calibration_duration_sec: parseInt(document.getElementById('calibration-duration').value),
+                debug_mode: document.getElementById('debug-mode').checked
+            };
+            
+            if (newPassword) {
+                config.admin_password = newPassword;
+            }
+            
+            fetch('/api/config?password=' + encodeURIComponent(password), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(config)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Configuration sauvegardée');
+                    document.getElementById('current-password').value = '';
+                    document.getElementById('new-password').value = '';
+                } else {
+                    alert('Erreur: ' + data.error);
+                }
+            })
+            .catch(error => {
+                alert('Erreur de communication: ' + error);
+            });
+        }
+        
+        // Lancement de la calibration
+        function startCalibration() {
+            const password = document.getElementById('current-password').value;
+            
+            if (!password) {
+                alert('Mot de passe requis');
+                return;
+            }
+            
+            document.getElementById('calibrationModal').style.display = 'block';
+            
+            fetch('/api/calibrate?password=' + encodeURIComponent(password), {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Simulation de la progression
+                    let progress = 0;
+                    const interval = setInterval(() => {
+                        progress += 100 / 30; // 30 secondes par défaut
+                        document.getElementById('calibration-progress').style.width = progress + '%';
+                        document.getElementById('calibration-status').textContent = 
+                            'Calibration en cours... ' + Math.round(progress) + '%';
+                        
+                        if (progress >= 100) {
+                            clearInterval(interval);
+                            document.getElementById('calibration-status').textContent = 'Calibration terminée!';
+                            setTimeout(() => {
+                                document.getElementById('calibrationModal').style.display = 'none';
+                                loadConfig();
+                            }, 2000);
+                        }
+                    }, 1000);
+                } else {
+                    alert('Erreur: ' + data.error);
+                    document.getElementById('calibrationModal').style.display = 'none';
+                }
+            });
+        }
+        
+        // Réinitialisation du système
+        function resetSystem() {
+            const password = document.getElementById('current-password').value;
+            
+            if (!password) {
+                alert('Mot de passe requis');
+                return;
+            }
+            
+            if (!confirm('Êtes-vous sûr de vouloir réinitialiser toutes les données?')) {
+                return;
+            }
+            
+            fetch('/api/reset?password=' + encodeURIComponent(password), {
+                method: 'POST'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Données réinitialisées');
+                    location.reload();
+                } else {
+                    alert('Erreur: ' + data.error);
+                }
+            });
+        }
+        
+        // Chargement des données
+        function loadData() {
+            fetch('/api/data?limit=100')
+                .then(response => response.json())
+                .then(data => {
+                    const tbody = document.getElementById('data-tbody');
+                    tbody.innerHTML = '';
+                    
+                    data.forEach(record => {
+                        const row = tbody.insertRow();
+                        row.innerHTML = `
+                            <td>${record.timestamp}</td>
+                            <td>${record.speed.toFixed(1)}</td>
+                            <td>${record.direction}</td>
+                            <td>${record.type}</td>
+                            <td>${record.duration.toFixed(0)}</td>
+                            <td>${record.amplitude.toFixed(0)}</td>
+                        `;
+                    });
+                    
+                    // Mise à jour des statistiques du tableau de bord
+                    if (data.length > 0) {
+                        const speeds = data.map(d => d.speed);
+                        const avgSpeed = speeds.reduce((a, b) => a + b, 0) / speeds.length;
+                        const maxSpeed = Math.max(...speeds);
+                        
+                        document.getElementById('total-vehicles').textContent = data.length;
+                        document.getElementById('avg-speed').textContent = avgSpeed.toFixed(1);
+                        document.getElementById('max-speed').textContent = maxSpeed.toFixed(1);
+                        document.getElementById('last-detection').textContent = data[0] ? data[0].timestamp : '--';
+                    }
+                });
+        }
+        
+        // Chargement des statistiques
+        function loadStats() {
+            fetch('/api/stats')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('stats-total').textContent = data.total_detections || 0;
+                    document.getElementById('stats-valid').textContent = data.valid_detections || 0;
+                    document.getElementById('stats-invalid').textContent = data.invalid_detections || 0;
+                    
+                    const accuracy = data.total_detections > 0 ? 
+                        ((data.valid_detections / data.total_detections) * 100).toFixed(1) : 0;
+                    document.getElementById('stats-accuracy').textContent = accuracy + '%';
+                    
+                    document.getElementById('p85-speed').textContent = (data.p85_speed || 0).toFixed(1);
+                    document.getElementById('p95-speed').textContent = (data.p95_speed || 0).toFixed(1);
+                    document.getElementById('median-speed').textContent = (data.median_speed || 0).toFixed(1);
+                    
+                    document.getElementById('uptime').textContent = (data.uptime_hours || 0).toFixed(1) + 'h';
+                    document.getElementById('free-memory').textContent = data.free_heap || '--';
+                    document.getElementById('used-storage').textContent = data.used_spiffs || '--';
+                    document.getElementById('total-storage').textContent = data.total_spiffs || '--';
+                    
+                    // Mise à jour des graphiques
+                    updateCharts(data);
+                });
+        }
+        
+        // Initialisation des graphiques
+        function initCharts() {
+            const ctx1 = document.getElementById('speedChart').getContext('2d');
+            speedChart = new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Vitesse (km/h)',
+                        data: [],
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Évolution des Vitesses'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            title: {
+                                display: true,
+                                text: 'Vitesse (km/h)'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            const ctx2 = document.getElementById('trafficChart').getContext('2d');
+            trafficChart = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Nombre de véhicules',
+                        data: [],
+                        backgroundColor: 'rgba(118, 75, 162, 0.8)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Trafic par Heure'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Nombre de véhicules'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            const ctx3 = document.getElementById('histogramChart').getContext('2d');
+            histogramChart = new Chart(ctx3, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Nombre de véhicules',
+                        data: [],
+                        backgroundColor: 'rgba(240, 147, 251, 0.8)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Distribution des Vitesses'
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Vitesse (km/h)'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Nombre de véhicules'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            const ctx4 = document.getElementById('typeChart').getContext('2d');
+            typeChart = new Chart(ctx4, {
+                type: 'doughnut',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        data: [],
+                        backgroundColor: [
+                            'rgba(102, 126, 234, 0.8)',
+                            'rgba(118, 75, 162, 0.8)',
+                            'rgba(240, 147, 251, 0.8)',
+                            'rgba(245, 87, 108, 0.8)'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Répartition par Type de Véhicule'
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Mise à jour des graphiques
+        function updateCharts(statsData) {
+            fetch('/api/data?limit=50')
+                .then(response => response.json())
+                .then(data => {
+                    // Graphique des vitesses
+                    const speeds = data.map(d => d.speed);
+                    const times = data.map(d => d.timestamp.split(' ')[1]); // Heure seulement
+                    
+                    speedChart.data.labels = times.reverse();
+                    speedChart.data.datasets[0].data = speeds.reverse();
+                    speedChart.update();
+                    
+                    // Histogramme des vitesses
+                    const speedBins = {};
+                    const binSize = 10;
+                    data.forEach(record => {
+                        const bin = Math.floor(record.speed / binSize) * binSize;
+                        const binLabel = bin + '-' + (bin + binSize);
+                        speedBins[binLabel] = (speedBins[binLabel] || 0) + 1;
+                    });
+                    
+                    histogramChart.data.labels = Object.keys(speedBins);
+                    histogramChart.data.datasets[0].data = Object.values(speedBins);
+                    histogramChart.update();
+                    
+                    // Graphique par type de véhicule
+                    if (statsData.vehicle_types) {
+                        typeChart.data.labels = Object.keys(statsData.vehicle_types);
+                        typeChart.data.datasets[0].data = Object.values(statsData.vehicle_types);
+                        typeChart.update();
+                    }
+                    
+                    // Trafic par heure (simulation)
+                    const hourlyData = {};
+                    data.forEach(record => {
+                        const hour = record.timestamp.split(' ')[1].split(':')[0];
+                        hourlyData[hour + 'h'] = (hourlyData[hour + 'h'] || 0) + 1;
+                    });
+                    
+                    trafficChart.data.labels = Object.keys(hourlyData);
+                    trafficChart.data.datasets[0].data = Object.values(hourlyData);
+                    trafficChart.update();
+                });
+        }
+        
+        // Mises à jour en temps réel
+        function startRealTimeUpdates() {
+            updateInterval = setInterval(() => {
+                // Mise à jour des statistiques temps réel
+                loadStats();
+                loadDebugInfo();
+                
+                // Mise à jour des données récentes
+                if (document.querySelector('#data.active')) {
+                    loadData();
+                }
+            }, 5000); // Toutes les 5 secondes
+        }
+        
+        // Chargement des informations de debug
+        function loadDebugInfo() {
+            fetch('/api/debug')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('debug-mic1').textContent = data.mic1_current || '--';
+                    document.getElementById('debug-mic2').textContent = data.mic2_current || '--';
+                    
+                    const triggered = [];
+                    if (data.mic1_triggered) triggered.push('M1');
+                    if (data.mic2_triggered) triggered.push('M2');
+                    document.getElementById('debug-triggered').textContent = triggered.length ? triggered.join(', ') : 'Aucun';
+                    
+                    // Mise à jour des logs de debug
+                    const debugContainer = document.getElementById('debug-logs');
+                    debugContainer.innerHTML = '';
+                    
+                    if (data.debug_logs && data.debug_logs.length > 0) {
+                        data.debug_logs.slice(-20).forEach(log => {
+                            const logEntry = document.createElement('div');
+                            logEntry.className = 'log-entry';
+                            logEntry.textContent = log;
+                            debugContainer.appendChild(logEntry);
+                        });
+                    } else {
+                        debugContainer.innerHTML = '<div class="log-entry">Aucun log de debug</div>';
+                    }
+                });
+            
+            // Chargement des logs d'erreur
+            fetch('/api/logs')
+                .then(response => response.json())
+                .then(data => {
+                    const errorContainer = document.getElementById('error-logs');
+                    errorContainer.innerHTML = '';
+                    
+                    if (data.error_logs && data.error_logs.length > 0) {
+                        data.error_logs.slice(-20).forEach(log => {
+                            const logEntry = document.createElement('div');
+                            logEntry.className = 'log-entry log-error';
+                            logEntry.textContent = log;
+                            errorContainer.appendChild(logEntry);
+                        });
+                    } else {
+                        errorContainer.innerHTML = '<div class="log-entry">Aucune erreur pour le moment</div>';
+                    }
+                    
+                    // Mise à jour de la mémoire
+                    fetch('/api/stats').then(r => r.json()).then(stats => {
+                        document.getElementById('debug-memory').textContent = 
+                            Math.round(stats.free_heap / 1024) + ' KB';
+                    });
+                });
+        }
+        
+        // Filtrage des données
+        function filterData() {
+            const startDate = document.getElementById('start-date').value;
+            const endDate = document.getElementById('end-date').value;
+            const vehicleType = document.getElementById('vehicle-type-filter').value;
+            const direction = document.getElementById('direction-filter').value;
+            const speedMin = document.getElementById('speed-min').value;
+            const speedMax = document.getElementById('speed-max').value;
+            
+            let url = '/api/data?limit=1000';
+            if (startDate) url += '&start=' + encodeURIComponent(startDate);
+            if (endDate) url += '&end=' + encodeURIComponent(endDate);
+            
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    let filteredData = data;
+                    
+                    if (vehicleType) {
+                        filteredData = filteredData.filter(d => d.type === vehicleType);
+                    }
+                    
+                    if (direction) {
+                        filteredData = filteredData.filter(d => d.direction === direction);
+                    }
+                    
+                    if (speedMin) {
+                        filteredData = filteredData.filter(d => d.speed >= parseFloat(speedMin));
+                    }
+                    
+                    if (speedMax) {
+                        filteredData = filteredData.filter(d => d.speed <= parseFloat(speedMax));
+                    }
+                    
+                    // Mise à jour du tableau
+                    const tbody = document.getElementById('data-tbody');
+                    tbody.innerHTML = '';
+                    
+                    filteredData.forEach(record => {
+                        const row = tbody.insertRow();
+                        row.innerHTML = `
+                            <td>${record.timestamp}</td>
+                            <td>${record.speed.toFixed(1)}</td>
+                            <td>${record.direction}</td>
+                            <td>${record.type}</td>
+                            <td>${record.duration.toFixed(0)}</td>
+                            <td>${record.amplitude.toFixed(0)}</td>
+                        `;
+                    });
+                });
+        }
+        
+        // Export des données
+        function exportData() {
+            window.open('/api/export', '_blank');
+        }
+        
+        // Effacement des logs
+        function clearLogs() {
+            if (confirm('Êtes-vous sûr de vouloir effacer tous les logs?')) {
+                // Ici on pourrait ajouter un endpoint pour effacer les logs
+                document.getElementById('error-logs').innerHTML = '<div class="log-entry">Logs effacés</div>';
+                document.getElementById('debug-logs').innerHTML = '<div class="log-entry">Logs effacés</div>';
+            }
+        }
+        
+        // Téléchargement des logs
+        function downloadLogs() {
+            fetch('/api/logs')
+                .then(response => response.json())
+                .then(data => {
+                    let logContent = 'LOGS D\'ERREUR:\n';
+                    data.error_logs.forEach(log => {
+                        logContent += log + '\n';
+                    });
+                    
+                    logContent += '\n\nLOGS DE DEBUG:\n';
+                    data.debug_logs.forEach(log => {
+                        logContent += log + '\n';
+                    });
+                    
+                    const blob = new Blob([logContent], { type: 'text/plain' });
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'system_logs.txt';
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                });
+        }
+        
+        // Nettoyage à la fermeture
+        window.addEventListener('beforeunload', function() {
+            if (updateInterval) {
+                clearInterval(updateInterval);
+            }
+        });
+    </script>
+</body>
+</html>
